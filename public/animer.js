@@ -117,6 +117,7 @@ function salon() {
     options.map(([v, texte]) => h('button', { type: 'button', 'aria-pressed': String(r[cle] === v), onclick: () => envoyer('regler', { reglages: { [cle]: v } }) }, texte)), ...suite);
   const choisi = quiz.find((q) => q.id === e.quiz.id);
   const essayer = (v) => lire({ lecture: '', voix: infos.essais[e.quiz.langue][v] });
+  const actif = $('reglages').contains(document.activeElement) ? document.activeElement : null; // à retrouver après le changement
   zone($('reglages'), [r, quiz, e.quiz, e.total], () => [
     h('div', { class: 'reglage' }, h('label', { class: 'nom', for: 'quiz' }, t('Quiz')),
       h('select', { id: 'quiz', onchange: (ev) => envoyer('quiz', { id: ev.target.value }) },
@@ -133,6 +134,7 @@ function salon() {
           [[100, t('Vitesse normale')], [90, t('Un peu plus lent')], [80, t('Lent')]].map(([v, nom]) => h('option', { value: v, selected: v === r.vitesse }, nom))),
         h('button', { type: 'button', onclick: () => essayer(r.vitesse) }, t('Écouter'))]),
   ]);
+  if (actif && !actif.isConnected) [...$('reglages').querySelectorAll('select, button, a')].find((x) => (actif.id ? x.id === actif.id : x.textContent === actif.textContent))?.focus();
 }
 
 function question() {
