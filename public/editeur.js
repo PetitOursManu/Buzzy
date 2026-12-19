@@ -265,8 +265,8 @@ async function ecouter(q) {
   const rep = q.type === 'vf' ? (en ? ['True', 'False'] : ['Vrai', 'Faux']) : q.type === 'choix' ? q.choix.map((c) => c.texte.trim()).filter(Boolean) : [];
   const texte = rep.length > 1 ? `${q.texte} ${rep.slice(0, -1).join(', ')}, ${en ? 'or' : 'ou'} ${rep.at(-1)}${en ? '?' : ' ?'}` : q.texte;
   if (!texte.trim()) return;
-  const timbre = Number(localStorage.getItem('buzzy-timbre') ?? 0);
-  const { url } = await api('POST', 'voix', { texte, voix: timbre, langue: quiz.langue }).catch(() => ({ url: null }));
+  const vitesse = Number(localStorage.getItem('buzzy-vitesse') ?? 90);
+  const { url } = await api('POST', 'voix', { texte, vitesse, langue: quiz.langue }).catch(() => ({ url: null }));
   lire({ lecture: texte, langue: quiz.langue, voix: url });
 }
 

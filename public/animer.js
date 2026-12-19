@@ -39,14 +39,14 @@ const envoyer = connexion(() => (lance && cles ? { t: 'animer', ...cles } : null
     ambiance();
     dessiner();
     localStorage.setItem('buzzy-langue-joueurs', d.reglages.langue);
-    if (d.phase === 'salon') localStorage.setItem('buzzy-timbre', d.reglages.timbre);
+    if (d.phase === 'salon') localStorage.setItem('buzzy-vitesse', d.reglages.vitesse);
   },
 });
 traduirePage(t);
 choixLangue((l) => { t = traducteur(l); traduirePage(t); if (etat) { oublierZones(); dessiner(); } });
 $('reprendre').hidden = !cles;
 $('reprendre').onclick = () => { reveillerSon(); lance = true; envoyer('animer', cles); };
-const creer = () => { reveillerSon(); lance = true; envoyer('creer', { motDePasse: sessionStorage.getItem('buzzy-mdp') ?? '', quiz: new URLSearchParams(location.search).get('quiz'), timbre: Number(localStorage.getItem('buzzy-timbre') ?? 0), langue: localStorage.getItem('buzzy-langue-joueurs') ?? t.langue }); };
+const creer = () => { reveillerSon(); lance = true; envoyer('creer', { motDePasse: sessionStorage.getItem('buzzy-mdp') ?? '', quiz: new URLSearchParams(location.search).get('quiz'), vitesse: Number(localStorage.getItem('buzzy-vitesse') ?? 90), langue: localStorage.getItem('buzzy-langue-joueurs') ?? t.langue }); };
 $('creer').onclick = creer;
 $('porte').onsubmit = (ev) => { ev.preventDefault(); sessionStorage.setItem('buzzy-mdp', $('mdp').value); creer(); };
 document.addEventListener('pointerdown', reveillerSon);
@@ -116,8 +116,7 @@ function salon() {
   const groupe = (nom, cle, options, ...suite) => h('fieldset', { class: 'reglage' }, h('legend', {}, t(nom)),
     options.map(([v, texte]) => h('button', { type: 'button', 'aria-pressed': String(r[cle] === v), onclick: () => envoyer('regler', { reglages: { [cle]: v } }) }, texte)), ...suite);
   const choisi = quiz.find((q) => q.id === e.quiz.id);
-  const voixChoisie = infos.voix.find((x) => x.id === r.timbre) ?? infos.voix[0];
-  const essayer = (v) => lire({ lecture: '', voix: v.essai[e.quiz.langue] });
+  const essayer = (v) => lire({ lecture: '', voix: infos.essais[e.quiz.langue][v] });
   zone($('reglages'), [r, quiz, e.quiz, e.total], () => [
     h('div', { class: 'reglage' }, h('label', { class: 'nom', for: 'quiz' }, t('Quiz')),
       h('select', { id: 'quiz', onchange: (ev) => envoyer('quiz', { id: ev.target.value }) },
@@ -129,10 +128,10 @@ function salon() {
     groupe('On joue', 'equipes', [[0, t('Chacun pour soi')], ...[2, 3, 4].map((n) => [n, t('{n} équipes', { n })])]),
     groupe('Temps', 'chrono', [[0, t('Sans chrono')], [30, t('30 secondes')], [60, t('1 minute')]]),
     groupe('Lecture', 'voix', [[true, t('À voix haute')], [false, t('Sans voix')]],
-      r.voix && infos.voix.length > 1 && [
-        h('select', { id: 'timbre', 'aria-label': t('Voix'), onchange: (ev) => { const v = infos.voix.find((x) => x.id === Number(ev.target.value)); envoyer('regler', { reglages: { timbre: v.id } }); essayer(v); } },
-          infos.voix.map((v) => h('option', { value: v.id, selected: v === voixChoisie }, t(v.genre === 'femme' ? 'Femme {n}' : 'Homme {n}', { n: v.numero })))),
-        h('button', { type: 'button', onclick: () => essayer(voixChoisie) }, t('Écouter'))]),
+      r.voix && infos.essais && [
+        h('select', { id: 'vitesse', 'aria-label': t('Vitesse de lecture'), onchange: (ev) => { const v = Number(ev.target.value); envoyer('regler', { reglages: { vitesse: v } }); essayer(v); } },
+          [[100, t('Vitesse normale')], [90, t('Un peu plus lent')], [80, t('Lent')]].map(([v, nom]) => h('option', { value: v, selected: v === r.vitesse }, nom))),
+        h('button', { type: 'button', onclick: () => essayer(r.vitesse) }, t('Écouter'))]),
   ]);
 }
 

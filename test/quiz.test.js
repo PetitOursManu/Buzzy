@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Quiz, jouable } from '../quiz.js';
 import { Voix, aDire, enLettres } from '../voix.js';
+import { changerVitesse, egaliser, enWav, lireWav } from '../son.js';
 import { creerServeur } from '../server.js';
 
 const DEPARTS = ['questions.json', 'questions.en.json'].map((f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
@@ -106,7 +107,7 @@ test('photos : une vraie image est acceptée puis servie, le reste est refusé',
 
 test('voix : chaque texte n\'est fabriqué qu\'une fois, et un échec n\'empêche pas la suite', async () => {
   let appels = 0;
-  const moteur = { timbres: [{ id: 3 }], dire: async (t) => { appels++; if (t === 'casse') throw new Error('x'); return Buffer.from(t); } };
+  const moteur = { dire: async (t) => { appels++; if (t === 'casse') throw new Error('x'); return Buffer.from(t); } };
   const v = new Voix({ cache: temp(), moteur });
   const cle = (t) => v.adresse(t, 99).slice(6, -4);
   await assert.rejects(v.son(cle('casse')));
@@ -125,7 +126,7 @@ test('voix : nombres, heures et prix sont écrits en toutes lettres', () => {
 
 test('voix : ce qu\'on demande à écouter passe avant les sons préparés d\'avance', async () => {
   const ordre = [];
-  const v = new Voix({ cache: temp(), moteur: { timbres: [{ id: 0 }], dire: async (t) => { ordre.push(t); return Buffer.from(t); } } });
+  const v = new Voix({ cache: temp(), moteur: { dire: async (t) => { ordre.push(t); return Buffer.from(t); } } });
   for (const t of ['a', 'b', 'c', 'd']) v.preparer(t);
   await v.son(v.adresse('d').slice(6, -4));
   assert.deepEqual(ordre.slice(0, 2), ['a', 'd']);
@@ -162,10 +163,11 @@ test('un quiz anglais est posé et lu en anglais', async () => {
   assert.equal(s.modifier(q.id, { version: 1, titre: 'a', questions: [] }).langue, 'en');
   assert.equal(s.creer({ langue: '__proto__' }).langue, 'fr');
   const dits = [];
-  const v = new Voix({ cache: temp(), moteur: { timbres: [{ id: 0 }], dire: async (...a) => { dits.push(a); return Buffer.from('x'); } } });
-  assert.notEqual(v.adresse('Pain 15', 0, 'en'), v.adresse('Pain 15', 0, 'fr'));
-  await v.son(v.adresse('Pain 15', 0, 'en').slice(6, -4));
-  assert.deepEqual(dits, [['Pain 15', 0, 'en']]);
+  const v = new Voix({ cache: temp(), moteur: { dire: async (...a) => { dits.push(a); return Buffer.from('x'); } } });
+  assert.notEqual(v.adresse('Pain 15', 90, 'en'), v.adresse('Pain 15', 90, 'fr'));
+  await v.son(v.adresse('Pain 15', 90, 'en').slice(6, -4));
+  assert.deepEqual(dits.map((d) => d.slice(0, 3)), [['Pain 15', 'en', 90]]);
+  assert.notEqual(v.adresse('a', 100, 'fr'), v.adresse('a', 80, 'fr'));
 });
 
 test('les quiz d\'avant les langues sont gardés, en français, et le quiz anglais n\'est ajouté qu\'une fois', () => {
@@ -202,4 +204,20 @@ test('tous les textes des écrans ont une traduction anglaise', async () => {
   const en = traducteur('en'), fr = traducteur('fr');
   assert.deepEqual([en.points(0), en.points(1), fr.points(0), en.rang(3), fr.rang(1)], ['0 points', '1 point', '0 point', '3rd', '1er']);
   assert.deepEqual([en.enPhrase('Les Rouges'), fr.enPhrase('Les Rouges')], ['the Reds', 'les Rouges']);
+});
+
+test('son : ralentir allonge sans changer la hauteur, éclaircir monte les aigus', () => {
+  const sr = 24000, ton = (f, n = sr) => Float32Array.from({ length: n }, (_, i) => 0.3 * Math.sin((2 * Math.PI * f * i) / sr));
+  const passages = (x) => { let n = 0; for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 && x[i] >= 0) n++; return (n * sr) / x.length; };
+  const force = (x) => Math.sqrt(x.slice(2000, -2000).reduce((s, v) => s + v * v, 0) / (x.length - 4000));
+  const lent = changerVitesse(ton(200), sr, 0.8);
+  assert.equal(lent.length, sr / 0.8);
+  assert.ok(Math.abs(passages(lent) - 200) < 4, `hauteur ${passages(lent)}`);
+  assert.ok(Math.abs(force(lent) / force(ton(200)) - 1) < 0.05);
+  const aigus = [{ type: 'aigus', f: 1300, db: 8 }];
+  assert.ok(force(egaliser(ton(6000), sr, aigus)) > 2 * force(ton(6000)));
+  assert.ok(Math.abs(force(egaliser(ton(100), sr, aigus)) / force(ton(100)) - 1) < 0.1);
+  const relu = lireWav(enWav(ton(200), sr));
+  assert.equal(relu.frequence, sr);
+  assert.ok(Math.abs(Math.max(...relu.sons) - 0.9) < 0.01);
 });

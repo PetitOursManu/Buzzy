@@ -11,7 +11,7 @@ const jeton = () => randomBytes(16).toString('hex');
 export class Partie {
   constructor(code, quiz, horloge = Date.now) {
     Object.assign(this, { code, quiz, horloge, adresseVoix: () => null, jeton: jeton(), joueurs: new Map(), suivant: 1 });
-    this.reglages = { equipes: 0, chrono: 0, voix: true, timbre: 0, langue: 'fr' };
+    this.reglages = { equipes: 0, chrono: 0, voix: true, vitesse: 90, langue: 'fr' };
     this.raz();
   }
 
@@ -74,10 +74,10 @@ export class Partie {
   // ---------- réglages (au salon seulement) ----------
   charger(quiz) { if (this.phase === 'salon') this.quiz = quiz; }
 
-  regler({ equipes, chrono, voix, timbre, langue } = {}) {
+  regler({ equipes, chrono, voix, vitesse, langue } = {}) {
     if (['fr', 'en'].includes(langue)) this.reglages.langue = langue;
     if (typeof voix === 'boolean') this.reglages.voix = voix;
-    if (Number.isInteger(timbre) && timbre >= 0 && timbre < 100) this.reglages.timbre = timbre;
+    if ([100, 90, 80].includes(vitesse)) this.reglages.vitesse = vitesse;
     if (this.phase !== 'salon') return;
     if (CHRONOS.includes(chrono)) this.reglages.chrono = chrono;
     if ([0, 2, 3, 4].includes(equipes) && equipes !== this.reglages.equipes) {

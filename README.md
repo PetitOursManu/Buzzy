@@ -12,7 +12,7 @@ Il faut Node.js 20 ou plus.
 
 ```bash
 npm install
-npm run voix   # une seule fois : télécharge la voix naturelle (122 Mo, facultatif)
+npm run voix   # une seule fois : télécharge la voix naturelle (environ 460 Mo, facultatif)
 npm start
 ```
 
@@ -57,7 +57,11 @@ Les textes sont dans `public/langues.js` : le texte français sert de clé.
 
 ## La voix
 
-Après `npm run voix`, les questions sont lues par [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), avec 10 voix au choix sur la page d'accueil de la partie. Tout est fabriqué sur le serveur : aucun texte ne part sur Internet. Sans ce téléchargement, Buzzy utilise la voix de l'appareil.
+Après `npm run voix`, les questions sont lues par [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), de Kyutai : **Estelle** pour les quiz en français, **Alba** pour les quiz en anglais. Tout est fabriqué sur le serveur : aucun texte ne part sur Internet. Sans ce téléchargement, Buzzy utilise la voix de l'appareil.
+
+La vitesse se règle à l'accueil de la partie : normale, un peu plus lente (par défaut) ou lente. La voix d'Estelle est un peu étouffée à l'origine : Buzzy l'éclaircit (`RETOUCHES` dans `voix.js`).
+
+Il faut un processeur x86 avec AVX2 (la plupart depuis 2013) ou ARM.
 
 ## Mettre en ligne (Docker, Coolify)
 
@@ -73,7 +77,7 @@ Le `Dockerfile` construit une image complète, voix naturelle comprise.
 
 Après 20 erreurs de code ou de mot de passe en une minute, une adresse doit attendre.
 
-La voix utilise de la mémoire à partir de la première lecture. Sur un petit serveur, `BUZZY_VOIX=non` la désactive : les écrans prennent alors la voix de l'appareil.
+La voix utilise environ 300 Mo de mémoire par langue, à partir de la première lecture, et les libère après 10 minutes sans lecture. Sur un petit serveur, `BUZZY_VOIX=non` la désactive : les écrans prennent alors la voix de l'appareil.
 
 ## Le fichier questions.json
 
@@ -95,5 +99,5 @@ Avec `questions.en.json`, il ne sert qu'à créer les quiz de départ, au tout p
 
 ## Code
 
-`game.js` (règles, sans réseau), `quiz.js` (quiz enregistrés), `voix.js` (lecture), `server.js` (pages, API et WebSocket), `public/` (écrans, sans framework). Tests : `npm test`.
-Police Atkinson Hyperlegible, licence OFL (`public/fonts/LICENCE-atkinson.txt`). Voix Supertonic 3, licence OpenRAIL-M, moteur [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0).
+`game.js` (règles, sans réseau), `quiz.js` (quiz enregistrés), `voix.js` et `son.js` (lecture), `server.js` (pages, API et WebSocket), `public/` (écrans, sans framework). Tests : `npm test`.
+Police Atkinson Hyperlegible, licence OFL (`public/fonts/LICENCE-atkinson.txt`). Voix : Pocket TTS (programme sous licence MIT, modèles sous licence CC BY 4.0, Kyutai).

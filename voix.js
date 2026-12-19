@@ -1,52 +1,86 @@
-// Voix naturelle (Supertonic 3), fabriquée sur le serveur : aucun texte ne part sur Internet.
-// Si le modèle n'est pas installé, tout rend « null » et les écrans utilisent la voix de l'appareil.
+// Voix naturelle (Pocket TTS, de Kyutai), fabriquée sur le serveur : aucun texte ne part sur Internet.
+// Si elle n'est pas installée, tout rend « null » et les écrans utilisent la voix de l'appareil.
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { changerVitesse, egaliser, enWav, lireWav } from './son.js';
 
 export const DOSSIER_MODELE = fileURLToPath(new URL('./modele-voix', import.meta.url));
-const FICHIERS = { durationPredictor: 'duration_predictor.int8.onnx', textEncoder: 'text_encoder.int8.onnx', vectorEstimator: 'vector_estimator.int8.onnx', vocoder: 'vocoder.int8.onnx', ttsJson: 'tts.json', unicodeIndexer: 'unicode_indexer.bin', voiceStyle: 'voice.bin' };
-const REGLAGE = { speed: 0.95, numSteps: 8 };
-// L'ordre des voix dans le modèle : cinq de femme, puis cinq d'homme.
-const TIMBRES = Array.from({ length: 10 }, (_, id) => ({ id, genre: id < 5 ? 'femme' : 'homme', numero: (id % 5) + 1 }));
+export const VITESSES = [100, 90, 80]; // en % : Estelle parle vite, 90 par défaut
+const REPOS = 10 * 60e3;               // sans lecture pendant 10 minutes, la voix libère la mémoire
 const ESSAI = { fr: 'Bonjour ! Voici ma voix. Je vais lire les questions.', en: 'Hello! This is my voice. I will read the questions.' };
 
-export function chargerMoteur(dossier = DOSSIER_MODELE) {
-  if (process.env.BUZZY_VOIX === 'non' || !Object.values(FICHIERS).every((f) => existsSync(join(dossier, f)))) return null;
-  let sherpa;
-  try { sherpa = createRequire(import.meta.url)('sherpa-onnx-node'); } catch (e) {
-    console.error('Voix naturelle indisponible :', e.message);
-    return null;
+// Estelle (français) a été créée à partir d'un enregistrement étouffé : on enlève des graves et on rend les aigus.
+// Alba (anglais) est déjà claire.
+const RETOUCHES = {
+  fr: [{ type: 'cloche', f: 270, db: -6, q: 0.8 }, { type: 'cloche', f: 1200, db: 4, q: 0.9 }, { type: 'aigus', f: 1300, db: 7.5, q: 0.6 }],
+  en: [],
+};
+
+const portLibre = () => new Promise((ok, non) => {
+  const s = createServer().once('error', non).listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); });
+});
+
+// Un programme par langue, démarré à la première lecture et arrêté quand il ne sert plus.
+class Lecteur {
+  constructor(programme, dossier, config) { Object.assign(this, { programme, dossier, config, adresse: null, processus: null, minuteur: null }); }
+
+  async demarrer() {
+    if (this.processus) return;
+    const chemin = (f) => JSON.stringify(join(this.dossier, f).replaceAll('\\', '/'));
+    writeFileSync(this.config, readFileSync(join(this.dossier, 'config.yaml'), 'utf8')
+      .replace(/^(weights_path|weights_path_without_voice_cloning):.*$/gm, (_, k) => `${k}: ${chemin('model.safetensors')}`)
+      .replace(/^(\s+tokenizer_path):.*$/m, (_, k) => `${k}: ${chemin('tokenizer.json')}`));
+    const port = await portLibre();
+    const p = spawn(this.programme, ['serve', '--host', '127.0.0.1', '--port', String(port), '--quantize', '--config', this.config, '--default-voice', join(this.dossier, 'voix.safetensors')],
+      { env: { ...process.env, HF_HUB_OFFLINE: '1' }, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+    let journal = '';
+    p.stderr.on('data', (d) => { journal = (journal + d).slice(-600); });
+    const fini = new Promise((ok) => { p.once('error', ok); p.once('exit', ok); });
+    fini.then(() => { if (this.processus === p) this.processus = null; });
+    this.processus = p;
+    this.adresse = `http://127.0.0.1:${port}`;
+    for (const limite = Date.now() + 60e3; ;) {
+      if (this.processus !== p) throw new Error(`le programme de voix s'est arrêté. ${journal.trim()}`);
+      if (await fetch(this.adresse, { signal: AbortSignal.timeout(2000) }).then((x) => x.ok, () => false)) return;
+      if (Date.now() > limite) { this.arreter(); throw new Error('le programme de voix ne répond pas.'); }
+      await new Promise((ok) => setTimeout(ok, 150));
+    }
   }
-  // Le modèle n'est chargé en mémoire qu'à la première lecture.
-  let tts = null;
-  const supertonic = Object.fromEntries(Object.entries(FICHIERS).map(([k, f]) => [k, join(dossier, f)]));
-  const ouvrir = () => sherpa.OfflineTts.createAsync({ model: { supertonic, numThreads: 2, provider: 'cpu', debug: false }, maxNumSentences: 1 });
-  return {
-    timbres: TIMBRES,
-    async dire(texte, sid, langue) {
-      tts ??= await ouvrir();
-      const generationConfig = new sherpa.GenerationConfig({ sid, ...REGLAGE, extra: { lang: langue } });
-      const { samples, sampleRate } = await tts.generateAsync({ text: texte, enableExternalBuffer: false, generationConfig });
-      return enWav(samples, sampleRate);
-    },
-  };
+
+  async lire(texte) {
+    clearTimeout(this.minuteur);
+    await this.demarrer();
+    const corps = new FormData();
+    corps.set('text', texte);
+    const rep = await fetch(`${this.adresse}/tts`, { method: 'POST', body: corps, signal: AbortSignal.timeout(60e3) });
+    if (!rep.ok) throw new Error(`lecture refusée (${rep.status})`);
+    const son = Buffer.from(await rep.arrayBuffer());
+    this.minuteur = setTimeout(() => this.arreter(), REPOS);
+    this.minuteur.unref();
+    return son;
+  }
+
+  arreter() { const p = this.processus; this.processus = null; p?.kill(); }
 }
 
-export function enWav(sons, frequence) {
-  let crete = 0.01;
-  for (const v of sons) crete = Math.max(crete, Math.abs(v));
-  const gain = 0.9 / crete; // toutes les voix au même volume
-  const b = Buffer.alloc(44 + sons.length * 2);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + sons.length * 2, 4); b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(frequence, 24); b.writeUInt32LE(frequence * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
-  b.write('data', 36); b.writeUInt32LE(sons.length * 2, 40);
-  for (let i = 0; i < sons.length; i++) b.writeInt16LE(Math.round(sons[i] * gain * 32767), 44 + i * 2);
-  return b;
+export function chargerMoteur(dossier = DOSSIER_MODELE) {
+  const programme = join(dossier, process.platform === 'win32' ? 'pocket-tts.exe' : 'pocket-tts');
+  const complet = [programme, ...['fr', 'en'].flatMap((l) => ['config.yaml', 'model.safetensors', 'tokenizer.json', 'voix.safetensors'].map((f) => join(dossier, l, f)))].every((f) => existsSync(f));
+  if (process.env.BUZZY_VOIX === 'non' || !complet) return null;
+  const lecteurs = {};
+  process.on('exit', () => { for (const l of Object.values(lecteurs)) l.arreter(); });
+  return {
+    async dire(texte, langue, vitesse, cache) {
+      lecteurs[langue] ??= new Lecteur(programme, join(dossier, langue), join(cache, `${langue}.yaml`));
+      const { sons, frequence } = lireWav(await lecteurs[langue].lire(texte));
+      return enWav(changerVitesse(egaliser(sons, frequence, RETOUCHES[langue]), frequence, vitesse / 100), frequence);
+    },
+  };
 }
 
 const UNITES = 'zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf'.split(' ');
@@ -78,31 +112,35 @@ export class Voix {
     Object.assign(this, { cache, moteur, textes: new Map(), travaux: new Map(), file: [], occupe: false });
     if (!moteur) return;
     mkdirSync(cache, { recursive: true });
-    // Les sons anciens se refont en deux secondes : on ne les garde pas plus de 60 jours.
+    // Les sons anciens se refont en une seconde : on ne les garde pas plus de 60 jours.
     for (const f of readdirSync(cache)) {
       const chemin = join(cache, f);
       if (/^[0-9a-f]{24}\.wav(\.tmp)?$/.test(f) && Date.now() - statSync(chemin).mtimeMs > 60 * 864e5) unlinkSync(chemin);
     }
   }
 
-  liste() { return (this.moteur?.timbres ?? []).map((t) => ({ ...t, essai: { fr: this.adresse(ESSAI.fr, t.id, 'fr'), en: this.adresse(ESSAI.en, t.id, 'en') } })); }
+  // Une phrase d'essai par langue et par vitesse, ou null sans voix naturelle.
+  essais() {
+    if (!this.moteur) return null;
+    return Object.fromEntries(['fr', 'en'].map((l) => [l, Object.fromEntries(VITESSES.map((v) => [v, this.adresse(ESSAI[l], v, l)]))]));
+  }
 
   // Adresse du son d'un texte. Le son n'est fabriqué que s'il est demandé ou préparé.
-  adresse(texte, timbre, langue) {
+  adresse(texte, vitesse, langue) {
     langue = langue === 'en' ? 'en' : 'fr';
     const propre = aDire(texte ?? '', langue);
     if (!this.moteur || !propre) return null;
-    const sid = this.moteur.timbres.some((t) => t.id === timbre) ? timbre : this.moteur.timbres[0].id;
-    const cle = createHash('sha256').update(JSON.stringify([propre, sid, langue, REGLAGE])).digest('hex').slice(0, 24);
+    if (!VITESSES.includes(vitesse)) vitesse = 90;
+    const cle = createHash('sha256').update(JSON.stringify([propre, langue, vitesse, 'pocket-tts', RETOUCHES[langue]])).digest('hex').slice(0, 24);
     this.textes.delete(cle);
-    this.textes.set(cle, { propre, sid, langue });
+    this.textes.set(cle, { propre, vitesse, langue });
     if (this.textes.size > 5000) this.textes.delete(this.textes.keys().next().value);
     return `/voix/${cle}.wav`;
   }
 
   // D'avance et en arrière-plan : passe après ce qu'on demande à écouter tout de suite.
-  preparer(texte, timbre, langue) {
-    const a = this.adresse(texte, timbre, langue);
+  preparer(texte, vitesse, langue) {
+    const a = this.adresse(texte, vitesse, langue);
     if (a) this.son(a.slice(6, -4), false).catch((e) => console.error('Voix :', e.message));
   }
 
@@ -131,7 +169,7 @@ export class Voix {
     this.occupe = true;
     for (let t; (t = this.file.shift());) {
       try {
-        const son = await this.moteur.dire(t.propre, t.sid, t.langue);
+        const son = await this.moteur.dire(t.propre, t.langue, t.vitesse, this.cache);
         await writeFile(`${t.fichier}.tmp`, son);
         await rename(`${t.fichier}.tmp`, t.fichier);
         t.ok(son);

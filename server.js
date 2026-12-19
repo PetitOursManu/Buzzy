@@ -110,11 +110,11 @@ export function creerServeur({
     };
     const rendre = (o) => res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(o));
     const route = `${req.method} ${ressource}${id ? '/:id' : ''}`;
-    if (route === 'GET quiz') return rendre({ quiz: quiz.liste, voix: voix.liste() });
+    if (route === 'GET quiz') return rendre({ quiz: quiz.liste, voix: !!voix.essais() });
     if (route === 'POST quiz') { const q = quiz.creer(await json()); annoncerQuiz(); return rendre(q); }
     if (route === 'PUT quiz/:id') { const q = quiz.modifier(id, await json()); annoncerQuiz(); return rendre(q); }
     if (route === 'DELETE quiz/:id') { quiz.supprimer(id); annoncerQuiz(); return rendre({}); }
-    if (route === 'POST voix') { const { texte, voix: n, langue } = await json(); return rendre({ url: voix.adresse(String(texte ?? '').slice(0, 500), n, langue) }); }
+    if (route === 'POST voix') { const { texte, vitesse, langue } = await json(); return rendre({ url: voix.adresse(String(texte ?? '').slice(0, 500), vitesse, langue) }); }
     if (route === 'POST images') {
       const b = await lireCorps(req, 6e6);
       const ext = typeImage(b);
@@ -198,7 +198,7 @@ export function creerServeur({
 
   // Fabrique les voix d'avance, pour qu'aucune question n'attende.
   function preparerVoix(partie, combien = Infinity) {
-    if (partie.reglages.voix) for (const q of partie.questions.slice(0, combien)) voix.preparer(q.lecture, partie.reglages.timbre, partie.quiz.langue);
+    if (partie.reglages.voix) for (const q of partie.questions.slice(0, combien)) voix.preparer(q.lecture, partie.reglages.vitesse, partie.quiz.langue);
   }
 
   function entrer(ws, salle, role, joueur) {
@@ -247,8 +247,8 @@ export function creerServeur({
       let code;
       do code = String(randomInt(1000, 10000)); while (parties.has(code));
       const partie = new Partie(code, quiz.aJouer(m.quiz, m.langue));
-      partie.adresseVoix = (q) => voix.adresse(q.lecture, partie.reglages.timbre, partie.quiz.langue);
-      partie.regler({ timbre: m.timbre, langue: m.langue });
+      partie.adresseVoix = (q) => voix.adresse(q.lecture, partie.reglages.vitesse, partie.quiz.langue);
+      partie.regler({ vitesse: m.vitesse, langue: m.langue });
       preparerVoix(partie, 2);
       parties.set(code, { partie, clients: new Set(), vu: Date.now() });
       m = { t: 'animer', code, jeton: partie.jeton };
@@ -262,7 +262,7 @@ export function creerServeur({
       const qr = (t) => QRCode.toString(t, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
       entrer(ws, salle, m.telecommande ? 'telecommande' : 'ecran');
       envoyer(ws, 'quiz', quiz.resume());
-      envoyer(ws, 'animateur', { code: m.code, jeton: m.jeton, adresse: b.replace(/^https?:\/\//, ''), lien, qr: await qr(lien), telecommande, qrTelecommande: await qr(telecommande), voix: voix.liste() });
+      envoyer(ws, 'animateur', { code: m.code, jeton: m.jeton, adresse: b.replace(/^https?:\/\//, ''), lien, qr: await qr(lien), telecommande, qrTelecommande: await qr(telecommande), essais: voix.essais() });
       return diffuser(salle);
     }
     // Le formulaire d'entrée s'affiche dans la langue de la partie, avant même de la rejoindre.
@@ -323,6 +323,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   });
   serveur.listen(port, async () => {
-    console.log(`Buzzy est prêt.\n  Sur ce PC       : http://localhost:${port}\n  Sur le réseau   : http://${await adresseLocale()}:${port}\n  Voix naturelle  : ${voix.liste().length ? 'oui' : 'non, lance « npm run voix » pour l\'installer'}\n  Mot de passe    : ${process.env.BUZZY_MOT_DE_PASSE ? 'demandé aux animateurs' : 'aucun (à définir avant une mise en ligne)'}`);
+    console.log(`Buzzy est prêt.\n  Sur ce PC       : http://localhost:${port}\n  Sur le réseau   : http://${await adresseLocale()}:${port}\n  Voix naturelle  : ${voix.moteur ? 'oui' : 'non, lance « npm run voix » pour l\'installer'}\n  Mot de passe    : ${process.env.BUZZY_MOT_DE_PASSE ? 'demandé aux animateurs' : 'aucun (à définir avant une mise en ligne)'}`);
   });
 }
