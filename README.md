@@ -56,7 +56,7 @@ Après `npm run voix`, les questions sont lues par [Supertonic 3](https://huggin
 Le `Dockerfile` construit une image complète, voix naturelle comprise.
 
 1. Dans Coolify : **+ New** → **Public Repository**, colle l'adresse du dépôt, branche `main`, **Build Pack** : `Dockerfile`.
-2. **Domains** : `https://buzzy.example.com`. **Ports Exposes** : `3210`.
+2. **Domains** : `https://buzzy.example.com`. **Ports Exposes** : `3210` (ou la valeur proposée par Coolify : Buzzy s'y adapte).
 3. **Environment Variables** :
    - `BUZZY_MOT_DE_PASSE` : un mot de passe long. Il est demandé pour lancer une partie et pour modifier les questions, jamais aux joueurs ;
    - `BUZZY_URL` : `https://buzzy.example.com`, l'adresse mise dans les QR codes.
