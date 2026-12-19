@@ -11,10 +11,10 @@ import { Partie } from './game.js';
 import { Quiz, Refus } from './quiz.js';
 import { Voix } from './voix.js';
 
-const DEPART = JSON.parse(readFileSync(new URL('./questions.json', import.meta.url), 'utf8'));
+const DEPARTS = ['questions.json', 'questions.en.json'].map((f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')));
 const DUREE_VIE = 4 * 3600e3; // une partie sans activité est oubliée après 4 h
 const PAGES = { '/': 'index.html', '/animer': 'animer.html', '/jouer': 'jouer.html', '/telecommande': 'telecommande.html', '/editeur': 'editeur.html' };
-const FICHIERS = ['style.css', 'editeur.css', 'commun.js', 'animer.js', 'jouer.js', 'telecommande.js', 'editeur.js', 'logo.svg', 'fonts/atkinson-400.woff2', 'fonts/atkinson-700.woff2'];
+const FICHIERS = ['style.css', 'editeur.css', 'commun.js', 'langues.js', 'accueil.js', 'animer.js', 'jouer.js', 'telecommande.js', 'editeur.js', 'logo.svg', 'fonts/atkinson-400.woff2', 'fonts/atkinson-700.woff2'];
 const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', wav: 'audio/wav' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const MAX_PARTIES = 200;
@@ -76,7 +76,7 @@ export function creerServeur({
   voix = new Voix({ cache: join(dossier, 'voix-cache') }),
 } = {}) {
   const parties = new Map(); // code → { partie, clients, minuteur, vu }
-  const quiz = new Quiz(dossier, DEPART);
+  const quiz = new Quiz(dossier, DEPARTS);
   const images = join(dossier, 'images');
   const frein = new Frein();
 
@@ -114,7 +114,7 @@ export function creerServeur({
     if (route === 'POST quiz') { const q = quiz.creer(await json()); annoncerQuiz(); return rendre(q); }
     if (route === 'PUT quiz/:id') { const q = quiz.modifier(id, await json()); annoncerQuiz(); return rendre(q); }
     if (route === 'DELETE quiz/:id') { quiz.supprimer(id); annoncerQuiz(); return rendre({}); }
-    if (route === 'POST voix') { const { texte, voix: n } = await json(); return rendre({ url: voix.adresse(String(texte ?? '').slice(0, 500), n) }); }
+    if (route === 'POST voix') { const { texte, voix: n, langue } = await json(); return rendre({ url: voix.adresse(String(texte ?? '').slice(0, 500), n, langue) }); }
     if (route === 'POST images') {
       const b = await lireCorps(req, 6e6);
       const ext = typeImage(b);
@@ -198,7 +198,7 @@ export function creerServeur({
 
   // Fabrique les voix d'avance, pour qu'aucune question n'attende.
   function preparerVoix(partie, combien = Infinity) {
-    if (partie.reglages.voix) for (const q of partie.questions.slice(0, combien)) voix.preparer(q.lecture, partie.reglages.timbre);
+    if (partie.reglages.voix) for (const q of partie.questions.slice(0, combien)) voix.preparer(q.lecture, partie.reglages.timbre, partie.quiz.langue);
   }
 
   function entrer(ws, salle, role, joueur) {
@@ -236,7 +236,7 @@ export function creerServeur({
 
   async function traiter(ws, m, req) {
     const ip = adresseDe(req);
-    if (['creer', 'rejoindre', 'animer', 'revenir'].includes(m.t) && frein.bloque(ip)) return envoyer(ws, m.t === 'creer' ? 'porte' : 'erreur', TROP);
+    if (['creer', 'rejoindre', 'animer', 'revenir', 'langue'].includes(m.t) && frein.bloque(ip)) return envoyer(ws, m.t === 'creer' ? 'porte' : 'erreur', TROP);
     if (m.t === 'creer') {
       // Avec un mot de passe, seuls les animateurs lancent des parties. Les joueurs n'en ont jamais besoin.
       if (motDePasse && !estSurPlace(req) && !egal(m.motDePasse, motDePasse)) {
@@ -246,9 +246,9 @@ export function creerServeur({
       if (parties.size >= MAX_PARTIES) return envoyer(ws, 'porte', 'Il y a trop de parties en cours. Réessaie plus tard.');
       let code;
       do code = String(randomInt(1000, 10000)); while (parties.has(code));
-      const partie = new Partie(code, quiz.aJouer(m.quiz));
-      partie.adresseVoix = (q) => voix.adresse(q.lecture, partie.reglages.timbre);
-      partie.regler({ timbre: m.timbre });
+      const partie = new Partie(code, quiz.aJouer(m.quiz, m.langue));
+      partie.adresseVoix = (q) => voix.adresse(q.lecture, partie.reglages.timbre, partie.quiz.langue);
+      partie.regler({ timbre: m.timbre, langue: m.langue });
       preparerVoix(partie, 2);
       parties.set(code, { partie, clients: new Set(), vu: Date.now() });
       m = { t: 'animer', code, jeton: partie.jeton };
@@ -264,6 +264,11 @@ export function creerServeur({
       envoyer(ws, 'quiz', quiz.resume());
       envoyer(ws, 'animateur', { code: m.code, jeton: m.jeton, adresse: b.replace(/^https?:\/\//, ''), lien, qr: await qr(lien), telecommande, qrTelecommande: await qr(telecommande), voix: voix.liste() });
       return diffuser(salle);
+    }
+    // Le formulaire d'entrée s'affiche dans la langue de la partie, avant même de la rejoindre.
+    if (m.t === 'langue') {
+      if (!salle) return frein.noter(ip);
+      return envoyer(ws, 'langue', salle.partie.reglages.langue);
     }
     if (m.t === 'rejoindre') {
       if (!salle) frein.noter(ip);

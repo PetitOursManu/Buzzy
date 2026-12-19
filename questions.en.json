@@ -1,0 +1,16 @@
+{
+  "titre": "Discovery",
+  "langue": "en",
+  "questions": [
+    {"type": "vf", "texte": "You should wash your hands before cooking.", "image": "👐", "vrai": true, "explication": "Yes! With soap and water."},
+    {"type": "buzzer", "texte": "Which insect makes honey?", "image": "🍯", "reponse": "The bee", "explication": "It makes honey from the nectar of flowers."},
+    {"type": "choix", "texte": "Which season comes after summer?", "image": "☀️", "choix": [{"texte": "Winter", "image": "❄️"}, {"texte": "Autumn", "image": "🍂"}, {"texte": "Spring", "image": "🌷"}], "bonne": 1, "explication": "Autumn. It is also called fall."},
+    {"type": "buzzer", "texte": "Which fruit is hiding here?", "image": "🍍", "flou": true, "reponse": "A pineapple", "explication": "It grows close to the ground, not on a tree."},
+    {"type": "choix", "texte": "On a payslip, what is net pay?", "image": "💶", "choix": [{"texte": "The money I receive", "image": "👛"}, {"texte": "My days off", "image": "🏖️"}, {"texte": "My working hours", "image": "⏰"}], "bonne": 0, "explication": "It is the money paid into my account."},
+    {"type": "buzzer", "texte": "What is this song?", "image": "🎵", "notes": [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2], [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]], "reponse": "Twinkle, Twinkle, Little Star", "explication": "It has the same tune as the alphabet song."},
+    {"type": "vf", "texte": "You can run when the floor is wet.", "image": "💦", "vrai": false, "explication": "No, you could slip and fall. Walk slowly."},
+    {"type": "choix", "texte": "Where does an empty glass bottle go?", "image": "🍾", "choix": [{"texte": "In the glass recycling bin", "image": "♻️"}, {"texte": "In the sink", "image": "🚰"}, {"texte": "In the compost", "image": "🌱"}], "bonne": 0, "explication": "Glass is recycled to make new bottles."},
+    {"type": "buzzer", "texte": "And what is this song?", "image": "🎶", "notes": [[60, 1], [62, 1], [64, 1], [60, 1], [60, 1], [62, 1], [64, 1], [60, 1], [64, 1], [65, 1], [67, 2], [64, 1], [65, 1], [67, 2]], "reponse": "Frère Jacques", "explication": "In English: Are you sleeping, Brother John?"},
+    {"type": "buzzer", "texte": "How many legs does a bee have?", "image": "🐝", "reponse": "6 legs", "explication": "All insects have 6 legs."}
+  ]
+}

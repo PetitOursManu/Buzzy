@@ -10,6 +10,7 @@
 </head>
 <body>
 <main class="accueil" id="depart">
+  <span class="choix-langue" role="group" aria-label="Langue"></span>
   <img src="/logo.svg" alt="">
   <h1>Buzzy</h1>
   <p>Mets cette page sur le grand écran. Les joueurs la rejoindront avec leur téléphone.</p>
@@ -25,14 +26,14 @@
   </form>
 </main>
 <main class="ecran" id="ecran" hidden>
-  <header><span class="marque"><img src="/logo.svg" alt="">Buzzy</span><span class="etat" id="etat"></span></header>
+  <header><span class="marque"><img src="/logo.svg" alt="">Buzzy</span><span class="etat" id="etat"></span><span class="choix-langue" role="group" aria-label="Langue"></span></header>
   <section class="scene" id="scene"></section>
   <div class="podium-ligne" id="podium" aria-label="Classement"></div>
   <nav class="commandes" id="commandes" aria-label="Commandes de l'animateur"></nav>
 </main>
 <dialog id="tele">
   <h2>Télécommande</h2>
-  <p>Scanne ce code avec <strong>ton</strong> téléphone : la réponse s'y affiche en secret. Ne le montre pas aux joueurs.</p>
+  <p>Scanne ce code avec ton téléphone : la réponse s'y affiche en secret. Ne le montre pas aux joueurs.</p>
   <div id="qr-tele"></div>
   <form method="dialog"><button class="bouton fort">Fermer</button></form>
 </dialog>

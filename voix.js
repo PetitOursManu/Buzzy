@@ -11,8 +11,8 @@ export const DOSSIER_MODELE = fileURLToPath(new URL('./modele-voix', import.meta
 const FICHIERS = { durationPredictor: 'duration_predictor.int8.onnx', textEncoder: 'text_encoder.int8.onnx', vectorEstimator: 'vector_estimator.int8.onnx', vocoder: 'vocoder.int8.onnx', ttsJson: 'tts.json', unicodeIndexer: 'unicode_indexer.bin', voiceStyle: 'voice.bin' };
 const REGLAGE = { speed: 0.95, numSteps: 8 };
 // L'ordre des voix dans le modèle : cinq de femme, puis cinq d'homme.
-const TIMBRES = Array.from({ length: 10 }, (_, id) => ({ id, nom: `${id < 5 ? 'Femme' : 'Homme'} ${(id % 5) + 1}` }));
-const ESSAI = 'Bonjour ! Voici ma voix. Je vais lire les questions.';
+const TIMBRES = Array.from({ length: 10 }, (_, id) => ({ id, genre: id < 5 ? 'femme' : 'homme', numero: (id % 5) + 1 }));
+const ESSAI = { fr: 'Bonjour ! Voici ma voix. Je vais lire les questions.', en: 'Hello! This is my voice. I will read the questions.' };
 
 export function chargerMoteur(dossier = DOSSIER_MODELE) {
   if (process.env.BUZZY_VOIX === 'non' || !Object.values(FICHIERS).every((f) => existsSync(join(dossier, f)))) return null;
@@ -27,9 +27,9 @@ export function chargerMoteur(dossier = DOSSIER_MODELE) {
   const ouvrir = () => sherpa.OfflineTts.createAsync({ model: { supertonic, numThreads: 2, provider: 'cpu', debug: false }, maxNumSentences: 1 });
   return {
     timbres: TIMBRES,
-    async dire(texte, sid) {
+    async dire(texte, sid, langue) {
       tts ??= await ouvrir();
-      const generationConfig = new sherpa.GenerationConfig({ sid, ...REGLAGE, extra: { lang: 'fr' } });
+      const generationConfig = new sherpa.GenerationConfig({ sid, ...REGLAGE, extra: { lang: langue } });
       const { samples, sampleRate } = await tts.generateAsync({ text: texte, enableExternalBuffer: false, generationConfig });
       return enWav(samples, sampleRate);
     },
@@ -66,12 +66,12 @@ export function enLettres(n) {
 }
 
 // Prépare le texte : nombres en toutes lettres, pas de guillemets ni de points de suspension.
-export const aDire = (t) => t
+const nettoyer = (t) => t.replace(/[«»"“”]/g, ' ').replace(/…/g, '.').replace(/\s+([.,])/g, '$1').replace(/\s+/g, ' ').trim();
+export const aDire = (t, langue = 'fr') => (langue === 'en' ? nettoyer(t) : nettoyer(t
   .replace(/(\d)[\s\u202f\u00a0](?=\d{3}\b)/g, '$1')
   .replace(/\b(\d{1,2})\s?h\s?(\d{2})?\b/g, (_, h, m) => `${h === '1' ? 'une heure' : `${h} heures`}${m && m !== '00' ? ` ${m}` : ''}`)
   .replace(/(\d),(\d)/g, '$1 virgule $2').replace(/€/g, ' euros').replace(/%/g, ' pour cent')
-  .replace(/\b\d{1,6}\b/g, (n) => enLettres(Number(n)))
-  .replace(/[«»"“”]/g, ' ').replace(/…/g, '.').replace(/\s+([.,])/g, '$1').replace(/\s+/g, ' ').trim();
+  .replace(/\b\d{1,6}\b/g, (n) => enLettres(Number(n)))));
 
 export class Voix {
   constructor({ cache, moteur = chargerMoteur() }) {
@@ -85,23 +85,24 @@ export class Voix {
     }
   }
 
-  liste() { return (this.moteur?.timbres ?? []).map((t) => ({ ...t, essai: this.adresse(ESSAI, t.id) })); }
+  liste() { return (this.moteur?.timbres ?? []).map((t) => ({ ...t, essai: { fr: this.adresse(ESSAI.fr, t.id, 'fr'), en: this.adresse(ESSAI.en, t.id, 'en') } })); }
 
   // Adresse du son d'un texte. Le son n'est fabriqué que s'il est demandé ou préparé.
-  adresse(texte, timbre) {
-    const propre = aDire(texte ?? '');
+  adresse(texte, timbre, langue) {
+    langue = langue === 'en' ? 'en' : 'fr';
+    const propre = aDire(texte ?? '', langue);
     if (!this.moteur || !propre) return null;
     const sid = this.moteur.timbres.some((t) => t.id === timbre) ? timbre : this.moteur.timbres[0].id;
-    const cle = createHash('sha256').update(JSON.stringify([propre, sid, REGLAGE])).digest('hex').slice(0, 24);
+    const cle = createHash('sha256').update(JSON.stringify([propre, sid, langue, REGLAGE])).digest('hex').slice(0, 24);
     this.textes.delete(cle);
-    this.textes.set(cle, { propre, sid });
+    this.textes.set(cle, { propre, sid, langue });
     if (this.textes.size > 5000) this.textes.delete(this.textes.keys().next().value);
     return `/voix/${cle}.wav`;
   }
 
   // D'avance et en arrière-plan : passe après ce qu'on demande à écouter tout de suite.
-  preparer(texte, timbre) {
-    const a = this.adresse(texte, timbre);
+  preparer(texte, timbre, langue) {
+    const a = this.adresse(texte, timbre, langue);
     if (a) this.son(a.slice(6, -4), false).catch((e) => console.error('Voix :', e.message));
   }
 
@@ -130,7 +131,7 @@ export class Voix {
     this.occupe = true;
     for (let t; (t = this.file.shift());) {
       try {
-        const son = await this.moteur.dire(t.propre, t.sid);
+        const son = await this.moteur.dire(t.propre, t.sid, t.langue);
         await writeFile(`${t.fichier}.tmp`, son);
         await rename(`${t.fichier}.tmp`, t.fichier);
         t.ok(son);

@@ -12,7 +12,10 @@ body { background: var(--blanc); }
 .bouton.petit.fort:hover { background: #000; }
 
 .colonne { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--cire); min-height: 0; }
-.colonne .titre { padding: 1rem 1rem .6rem; display: grid; gap: .3rem; font-weight: 700; }
+.colonne .titre { padding: 1rem 1rem .6rem; display: grid; gap: .6rem; font-weight: 700; }
+.titre label { display: grid; gap: .3rem; }
+.titre .langue-quiz { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.titre select { min-height: 44px; padding: 0 .6rem; border: 2px solid var(--encre); border-radius: 12px; background: #fff; font: inherit; color: inherit; }
 #questions { list-style: none; margin: 0; padding: 6px .8rem; overflow: auto; display: grid; align-content: start; gap: .35rem; }
 #questions li.cible { box-shadow: 0 -4px 0 var(--c1); }
 .ligne { width: 100%; display: grid; grid-template-columns: 1.6rem 2.4rem 1fr; gap: .5rem; align-items: center; text-align: left; border: 0; background: none; border-radius: 12px; padding: .45rem .6rem; min-height: 56px; }

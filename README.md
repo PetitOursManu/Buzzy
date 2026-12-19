@@ -47,6 +47,14 @@ Ouvre http://localhost:3210/editeur. Tout s'enregistre au fur et à mesure. Une 
 
 Sans réglage, l'éditeur ne s'ouvre que **sur l'ordinateur qui fait tourner Buzzy** : sinon, les joueurs pourraient y lire les réponses. Pour l'ouvrir à distance, définis `BUZZY_MOT_DE_PASSE` (et utilise HTTPS hors de ton réseau).
 
+## Français et anglais
+
+- **L'animateur** choisit sa langue avec **FR / EN**, dans le bandeau du haut (grand écran, télécommande et éditeur). Elle est gardée dans son navigateur.
+- **Les joueurs** voient la langue choisie à l'accueil de la partie (**Langue des joueurs**) : leurs téléphones et la partie du grand écran qui s'adresse à eux.
+- **Chaque quiz** a sa propre langue, réglée dans l'éditeur : c'est celle de la voix et de « Vrai / Faux ». Les questions ne sont pas traduites.
+
+Les textes sont dans `public/langues.js` : le texte français sert de clé.
+
 ## La voix
 
 Après `npm run voix`, les questions sont lues par [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), avec 10 voix au choix sur la page d'accueil de la partie. Tout est fabriqué sur le serveur : aucun texte ne part sur Internet. Sans ce téléchargement, Buzzy utilise la voix de l'appareil.
@@ -69,7 +77,7 @@ La voix utilise de la mémoire à partir de la première lecture. Sur un petit s
 
 ## Le fichier questions.json
 
-Il ne sert qu'à remplir le premier quiz, au tout premier lancement :
+Avec `questions.en.json`, il ne sert qu'à créer les quiz de départ, au tout premier lancement :
 
 - `"type": "vf"` : `vrai` (`true` ou `false`) ;
 - `"type": "choix"` : `choix` (2 à 4, avec `texte` et si besoin `image`) et `bonne` (position de la bonne réponse, en partant de 0) ;

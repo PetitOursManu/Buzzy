@@ -120,3 +120,16 @@ test('en ligne : il faut le mot de passe pour lancer une partie, pas pour jouer,
   s2.serveur.close();
   rmSync(d2, { recursive: true, force: true });
 });
+
+test('la langue des joueurs est connue avant d\'entrer, et suit le choix de l\'animateur', async () => {
+  const ecran = await client(), tel = await client();
+  ecran.dire('creer', { langue: 'en' });
+  const { code } = await ecran.attendre('animateur');
+  const e = await ecran.attendre('etat');
+  assert.deepEqual([e.reglages.langue, e.quiz.langue], ['en', 'en']);
+  tel.dire('langue', { code });
+  assert.equal(await tel.attendre('langue'), 'en');
+  tel.dire('rejoindre', { code, nom: 'Ana' });
+  ecran.dire('regler', { reglages: { langue: 'fr' } });
+  assert.equal((await tel.attendre('etat', (x) => x.reglages.langue === 'fr')).quiz.langue, 'en');
+});

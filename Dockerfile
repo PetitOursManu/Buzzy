@@ -12,7 +12,7 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 COPY --from=preparation /app/node_modules ./node_modules
 COPY --from=preparation /app/modele-voix ./modele-voix
-COPY package.json game.js quiz.js voix.js server.js questions.json ./
+COPY package.json game.js quiz.js voix.js server.js questions.json questions.en.json ./
 COPY public ./public
 ENV NODE_ENV=production PORT=3210 BUZZY_DATA=/data
 RUN mkdir -p /data && chown node:node /data

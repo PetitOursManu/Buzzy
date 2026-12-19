@@ -11,7 +11,7 @@ const jeton = () => randomBytes(16).toString('hex');
 export class Partie {
   constructor(code, quiz, horloge = Date.now) {
     Object.assign(this, { code, quiz, horloge, adresseVoix: () => null, jeton: jeton(), joueurs: new Map(), suivant: 1 });
-    this.reglages = { equipes: 0, chrono: 0, voix: true, timbre: 0 };
+    this.reglages = { equipes: 0, chrono: 0, voix: true, timbre: 0, langue: 'fr' };
     this.raz();
   }
 
@@ -74,7 +74,8 @@ export class Partie {
   // ---------- réglages (au salon seulement) ----------
   charger(quiz) { if (this.phase === 'salon') this.quiz = quiz; }
 
-  regler({ equipes, chrono, voix, timbre } = {}) {
+  regler({ equipes, chrono, voix, timbre, langue } = {}) {
+    if (['fr', 'en'].includes(langue)) this.reglages.langue = langue;
     if (typeof voix === 'boolean') this.reglages.voix = voix;
     if (Number.isInteger(timbre) && timbre >= 0 && timbre < 100) this.reglages.timbre = timbre;
     if (this.phase !== 'salon') return;
@@ -180,9 +181,9 @@ export class Partie {
     const main = this.joueurs.get(this.main);
     const donnee = this.phase === 'reponse';
     return {
-      code: this.code, quiz: { id: this.quiz.id, titre: this.quiz.titre }, phase: this.phase, index: this.index, total: this.questions.length, reglages: this.reglages,
+      code: this.code, quiz: { id: this.quiz.id, titre: this.quiz.titre, langue: this.quiz.langue }, phase: this.phase, index: this.index, total: this.questions.length, reglages: this.reglages,
       reste: this.fin !== null ? Math.max(0, this.fin - this.horloge()) : null,
-      question: q && { type: q.type, texte: q.texte, image: q.image, photo: q.photo, flou: !!q.flou, notes: q.notes, choix: q.choix, lecture: q.lecture, voix: this.adresseVoix(q) },
+      question: q && { type: q.type, texte: q.texte, image: q.image, photo: q.photo, flou: !!q.flou, notes: q.notes, choix: q.choix, lecture: q.lecture, langue: this.quiz.langue, voix: this.adresseVoix(q) },
       main: main && { id: main.id, nom: main.nom, couleur: this.couleurDe(main), equipe: this.reglages.equipes ? EQUIPES[main.equipe] : null },
       reponse: donnee || (this.phase === 'buzz' && this.montree)
         ? { texte: q.type === 'choix' ? q.choix[q.bonne].texte : q.reponse, bonne: q.bonne, explication: donnee ? q.explication : null } : null,

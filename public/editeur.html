@@ -11,6 +11,7 @@
 </head>
 <body>
 <main class="porte" id="porte" hidden>
+  <span class="choix-langue" role="group" aria-label="Langue"></span>
   <img src="/logo.svg" alt="">
   <h1>Mes questions</h1>
   <p id="porte-texte" role="alert"></p>
@@ -27,10 +28,14 @@
     <button class="bouton petit" id="copier">Dupliquer</button>
     <button class="bouton petit" id="supprimer">Supprimer</button>
     <span id="etat" role="status"></span>
+    <span class="choix-langue" role="group" aria-label="Langue"></span>
     <a class="bouton petit fort" id="jouer" href="/animer">Jouer ce quiz</a>
   </header>
   <section class="colonne" aria-label="Liste des questions">
-    <label class="titre">Nom du quiz<input id="titre" maxlength="60"></label>
+    <div class="titre">
+      <label>Nom du quiz<input id="titre" maxlength="60"></label>
+      <label class="langue-quiz">Langue du quiz<select id="langue-quiz"><option value="fr">Français</option><option value="en">English</option></select></label>
+    </div>
     <ol id="questions"></ol>
     <div id="ajouts" role="group" aria-label="Ajouter une question"></div>
   </section>
@@ -39,7 +44,7 @@
 <div id="toast" role="status"></div>
 <dialog id="confirmer">
   <h2>Supprimer ce quiz ?</h2>
-  <p>« <span id="a-supprimer"></span> » et toutes ses questions seront supprimés pour de bon.</p>
+  <p id="a-supprimer"></p>
   <form method="dialog"><button class="bouton fort">Garder le quiz</button><button class="bouton" id="oui-supprimer">Supprimer</button></form>
 </dialog>
 <dialog id="conflit">

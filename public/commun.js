@@ -19,6 +19,9 @@ export function zone(el, cle, construire) {
   el.replaceChildren(...[construire()].flat().filter(Boolean));
 }
 
+// Oublie ce qui est affiché : tout sera redessiné (changement de langue).
+export function oublierZones() { for (const e of document.querySelectorAll('[data-cle]')) delete e.dataset.cle; }
+
 export const couleur = (n) => `background: var(--c${n})`;
 
 // Connexion qui se rétablit seule : un téléphone qui se met en veille retrouve sa place au réveil.
@@ -86,7 +89,7 @@ export function arreterAir() {
 }
 
 // ---------- lecture à voix haute ----------
-// D'abord la voix naturelle du serveur (q.voix) ; sinon la meilleure voix française de l'appareil.
+// D'abord la voix naturelle du serveur (q.voix) ; sinon la meilleure voix de l'appareil dans la langue du quiz.
 const voixPossible = 'speechSynthesis' in window;
 const NATURELLE = /natural|online|google|siri|premium|enhanced|améliorée/i;
 let tour = 0, lecteur = null;
@@ -94,21 +97,21 @@ export function lire(q, apres) {
   taire();
   const moi = tour;
   const fini = () => { if (moi === tour) { tour++; apres?.(); } };
-  if (!q.voix) { lireAvecAppareil(q.lecture, fini); return; }
+  if (!q.voix) { lireAvecAppareil(q, fini); return; }
   lecteur = new Audio(q.voix);
   let secours = false;
-  const echec = () => { if (!secours && moi === tour) { secours = true; lireAvecAppareil(q.lecture, fini); } };
+  const echec = () => { if (!secours && moi === tour) { secours = true; lireAvecAppareil(q, fini); } };
   lecteur.onended = fini;
   lecteur.onerror = echec;
   lecteur.play().catch(echec);
 }
-function lireAvecAppareil(texte, fini) {
-  if (!voixPossible) { fini(); return; }
-  const p = new SpeechSynthesisUtterance(texte);
-  p.lang = 'fr-FR';
+function lireAvecAppareil({ lecture, langue = 'fr' }, fini) {
+  if (!voixPossible || !lecture) { fini(); return; }
+  const p = new SpeechSynthesisUtterance(lecture);
+  p.lang = langue === 'en' ? 'en-GB' : 'fr-FR';
   p.rate = 0.9;
-  const voix = speechSynthesis.getVoices().filter((x) => x.lang.startsWith('fr'));
-  const v = voix.find((x) => NATURELLE.test(x.name) && x.lang === 'fr-FR') ?? voix.find((x) => NATURELLE.test(x.name)) ?? voix[0];
+  const voix = speechSynthesis.getVoices().filter((x) => x.lang.startsWith(langue));
+  const v = voix.find((x) => NATURELLE.test(x.name) && x.lang === p.lang) ?? voix.find((x) => NATURELLE.test(x.name)) ?? voix[0];
   if (v) p.voice = v;
   p.onend = p.onerror = fini;
   speechSynthesis.speak(p);
@@ -118,10 +121,8 @@ export function taire() {
   if (lecteur) { lecteur.onended = lecteur.onerror = null; lecteur.pause(); lecteur = null; }
   if (voixPossible) speechSynthesis.cancel();
 }
-export function boutonEcouter(q) {
-  const b = h('button', { class: 'ecouter', type: 'button', 'aria-label': 'Écouter la question', onclick: () => lire(q) });
+export function boutonEcouter(q, t) {
+  const b = h('button', { class: 'ecouter', type: 'button', 'aria-label': t('Écouter la question'), onclick: () => lire(q) });
   b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>';
   return b;
 }
-export const points = (n) => `${n} point${n > 1 ? 's' : ''}`;
-export const rang = (n) => (n === 1 ? '1er' : `${n}e`);

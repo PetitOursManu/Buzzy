@@ -1,5 +1,6 @@
 {
   "titre": "Découverte",
+  "langue": "fr",
   "questions": [
     {"type": "vf", "texte": "Avant de cuisiner, on se lave les mains.", "image": "👐", "explication": "Oui ! Avec de l'eau et du savon.", "vrai": true},
     {"type": "buzzer", "texte": "Quel insecte fabrique le miel ?", "image": "🍯", "reponse": "L'abeille", "explication": "Elle fait le miel avec le nectar des fleurs."},

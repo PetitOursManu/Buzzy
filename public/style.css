@@ -24,6 +24,12 @@ button { cursor: pointer; touch-action: manipulation; }
 .forme.f1 { clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
 .forme.f3 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 
+.choix-langue { display: inline-flex; flex: none; border: 2px solid var(--encre); border-radius: 99px; overflow: hidden; }
+.choix-langue button { border: 0; background: transparent; min-width: 44px; min-height: 40px; padding: 0 .6rem; font-size: 1rem; font-weight: 700; }
+.choix-langue button[aria-pressed=true] { background: var(--encre); color: var(--miel); }
+.choix-langue button:focus-visible { outline-offset: -4px; }
+.accueil > .choix-langue, .porte > .choix-langue { position: absolute; top: 1rem; right: 1rem; }
+
 /* ---------- accueil ---------- */
 .accueil { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1.4rem; padding: 2rem 1.2rem; text-align: center; }
 .accueil > img { width: 130px; }
@@ -35,7 +41,7 @@ button { cursor: pointer; touch-action: manipulation; }
 /* ---------- grand écran ---------- */
 .ecran { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; font-size: clamp(16px, 1.45vw, 30px); overflow: hidden; }
 .ecran header { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .8em 1.4em; font-weight: 700; }
-.etat { display: flex; gap: 1.4em; align-items: center; }
+.etat { margin-left: auto; display: flex; gap: 1.4em; align-items: center; }
 .chrono { min-width: 3em; text-align: center; padding: .1em .5em; border-radius: 99px; background: var(--encre); color: var(--miel); font-size: 1.3em; font-variant-numeric: tabular-nums; }
 .scene { min-height: 0; padding: 0 1.4em 1em; display: grid; overflow: auto; }
 .commandes { grid-row: 4; display: flex; align-items: center; gap: .8em; padding: .8em 1.4em; background: var(--encre); min-height: 5em; }
@@ -65,6 +71,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .reglage { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; border: 0; padding: 0; margin: 0; }
 .reglage legend, .reglage .nom { float: left; width: 6em; padding: 0; font-weight: 700; }
 .reglage select { min-height: 44px; max-width: 22em; padding: 0 .8em; border-radius: 99px; border: 2px solid var(--encre); background: var(--blanc); font: inherit; font-weight: 700; color: inherit; }
+.note { font-weight: 700; }
 .lien { color: inherit; text-underline-offset: .2em; padding: .5em .3em; }
 .reglage button { min-height: 44px; padding: .25em .9em; border-radius: 99px; border: 2px solid var(--encre); background: transparent; }
 .reglage button[aria-pressed=true] { background: var(--encre); color: var(--miel); font-weight: 700; }

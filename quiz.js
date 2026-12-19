@@ -34,14 +34,18 @@ function nettoyerQuestion(q = {}) {
   };
 }
 
+const MOTS = { fr: { vrai: 'Vrai', faux: 'Faux', ou: 'ou', fin: ' ?' }, en: { vrai: 'True', faux: 'False', ou: 'or', fin: '?' } };
+const langueValide = (l) => (Object.hasOwn(MOTS, l) ? l : 'fr');
+
 // Transforme une question enregistrée en question prête à jouer, ou null s'il manque quelque chose.
-export function jouable(q) {
+export function jouable(q, langue = 'fr') {
+  const mots = MOTS[langue];
   if (!q.texte) return null;
   const base = { texte: q.texte, image: q.image, photo: q.photo, explication: q.explication };
   if (q.type === 'buzzer') return q.reponse ? { ...base, type: 'buzzer', reponse: q.reponse, flou: q.flou, notes: q.notes.length ? q.notes : undefined, lecture: q.texte } : null;
   let { choix, bonne } = q;
   if (q.type === 'vf') {
-    choix = [{ texte: 'Vrai', image: '👍', couleur: 2 }, { texte: 'Faux', image: '👎', couleur: 0 }];
+    choix = [{ texte: mots.vrai, image: '👍', couleur: 2 }, { texte: mots.faux, image: '👎', couleur: 0 }];
     bonne = q.vrai ? 0 : 1;
   } else {
     const juste = choix[bonne];
@@ -50,18 +54,25 @@ export function jouable(q) {
     if (choix.length < 2 || bonne < 0) return null;
   }
   const t = choix.map((c) => c.texte);
-  return { ...base, type: 'choix', choix, bonne, lecture: `${q.texte} ${t.slice(0, -1).join(', ')}, ou ${t.at(-1)} ?` };
+  return { ...base, type: 'choix', choix, bonne, lecture: `${q.texte} ${t.slice(0, -1).join(', ')}, ${mots.ou} ${t.at(-1)}${mots.fin}` };
 }
 
 export class Quiz {
-  constructor(dossier, depart) {
+  constructor(dossier, departs) {
     this.fichier = join(dossier, 'quiz.json');
     mkdirSync(dossier, { recursive: true });
-    if (existsSync(this.fichier)) this.liste = JSON.parse(readFileSync(this.fichier, 'utf8')).quiz;
-    else {
-      this.liste = [{ id: nouvelId(), version: 1, titre: depart.titre, questions: depart.questions.map(nettoyerQuestion) }];
+    const neuf = (d) => ({ id: nouvelId(), version: 1, titre: d.titre, langue: d.langue, questions: d.questions.map(nettoyerQuestion) });
+    if (!existsSync(this.fichier)) {
+      this.liste = departs.map(neuf);
       this.ecrire();
+      return;
     }
+    this.liste = JSON.parse(readFileSync(this.fichier, 'utf8')).quiz;
+    // Fichier d'avant les langues : tout était en français. On ajoute une seule fois le quiz de départ anglais.
+    if (this.liste.some((q) => q.langue) || !this.liste.length) return;
+    for (const q of this.liste) q.langue = 'fr';
+    this.liste.push(...departs.filter((d) => d.langue !== 'fr').map(neuf));
+    this.ecrire();
   }
 
   ecrire() {
@@ -72,30 +83,31 @@ export class Quiz {
   }
 
   trouver(id) { return this.liste.find((q) => q.id === id); }
-  resume() { return this.liste.map((q) => ({ id: q.id, titre: q.titre, total: q.questions.filter(jouable).length })); }
+  resume() { return this.liste.map((q) => ({ id: q.id, titre: q.titre, langue: q.langue, total: q.questions.filter((x) => jouable(x)).length })); }
 
-  // Ce que la partie utilise : seulement les questions complètes. Sans quiz demandé, on prend le premier.
-  aJouer(id) {
-    const q = this.trouver(id) ?? this.liste[0];
-    return q ? { id: q.id, titre: q.titre, questions: q.questions.map(jouable).filter(Boolean) } : { id: null, titre: '', questions: [] };
+  // Ce que la partie utilise : seulement les questions complètes. Sans quiz demandé, on prend le premier dans la langue voulue.
+  aJouer(id, langue) {
+    const q = this.trouver(id) ?? this.liste.find((x) => x.langue === langue) ?? this.liste[0];
+    return q ? { id: q.id, titre: q.titre, langue: q.langue, questions: q.questions.map((x) => jouable(x, q.langue)).filter(Boolean) } : { id: null, titre: '', langue: 'fr', questions: [] };
   }
 
-  creer({ titre, questions } = {}) {
+  creer({ titre, questions, langue } = {}) {
     if (this.liste.length >= MAX_QUIZ) throw new Refus(409, 'Il y a trop de quiz. Supprimes-en un d\'abord.');
     const copies = (Array.isArray(questions) ? questions : []).slice(0, MAX_QUESTIONS).map((q) => nettoyerQuestion({ ...q, id: null }));
-    const q = { id: nouvelId(), version: 1, titre: texte(titre, 60) || 'Nouveau quiz', questions: copies };
+    const q = { id: nouvelId(), version: 1, titre: texte(titre, 60) || 'Nouveau quiz', langue: langueValide(langue), questions: copies };
     this.liste.push(q);
     this.ecrire();
     return q;
   }
 
-  modifier(id, { titre, questions, version } = {}) {
+  modifier(id, { titre, questions, version, langue } = {}) {
     const q = this.trouver(id);
     if (!q) throw new Refus(404, 'Ce quiz n\'existe plus.');
     if (version !== q.version) throw new Refus(409, 'Ce quiz a été modifié ailleurs.');
     if (!Array.isArray(questions) || questions.length > MAX_QUESTIONS) throw new Refus(400, `Un quiz peut contenir ${MAX_QUESTIONS} questions au plus.`);
     q.titre = texte(titre, 60) || 'Sans titre';
     q.questions = questions.map(nettoyerQuestion);
+    q.langue = langueValide(langue ?? q.langue);
     q.version++;
     this.ecrire();
     return q;
