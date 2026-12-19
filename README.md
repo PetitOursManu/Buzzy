@@ -1,0 +1,91 @@
+<p align="center"><img src="public/logo.svg" width="120" alt="Logo de Buzzy : une abeille"></p>
+
+# Buzzy
+
+Le quiz où chaque téléphone devient un buzzer. Un grand écran pour le groupe, un téléphone par joueur, sans compte ni installation.
+
+Les quiz, photos et sons sont dans le dossier `data/` (à sauvegarder). Les parties en cours sont en mémoire : elles disparaissent si on arrête le serveur.
+
+## Lancer
+
+Il faut Node.js 20 ou plus.
+
+```bash
+npm install
+npm run voix   # une seule fois : télécharge la voix naturelle (122 Mo, facultatif)
+npm start
+```
+
+1. Ouvre http://localhost:3210/animer sur l'ordinateur relié au grand écran, puis **Créer une partie**.
+2. Les joueurs scannent le QR code. Leur téléphone doit être **sur le même Wi-Fi** que l'ordinateur.
+3. Facultatif : **Télécommande** affiche un second QR code pour le téléphone de l'animateur, avec la réponse attendue. À scanner avant de projeter.
+
+Si les téléphones n'arrivent pas à ouvrir la page, autorise Node.js dans le pare-feu Windows (réseau privé). Un Wi-Fi « invité » empêche souvent les appareils de se parler.
+
+## Touches de l'animateur
+
+| Touche | Action |
+|---|---|
+| → ou Page suivante | Commencer, donner la réponse, question suivante |
+| J / F | Juste / Faux, après un buzz |
+| R | Voir la réponse, après un buzz |
+| L / M | Relire la question / réécouter l'air |
+
+## Règles
+
+- Une bonne réponse vaut 10 points. Seules les questions à buzzer récompensent la vitesse.
+- Après une erreur au buzzer, le joueur (ou son équipe) laisse la main aux autres.
+- Aux questions à choix, on peut changer d'avis jusqu'à la réponse. En équipe, les points suivent la part de bonnes réponses.
+
+## Accueil en cours de partie
+
+Le bouton **Accueil** (grand écran ou télécommande) arrête la série et ramène à la page de départ. Les joueurs et les équipes restent, les scores repartent à zéro, et on peut choisir un autre quiz.
+
+## Écrire des questions
+
+Ouvre http://localhost:3210/editeur. Tout s'enregistre au fur et à mesure. Une question incomplète est gardée, mais elle n'est pas posée.
+
+Sans réglage, l'éditeur ne s'ouvre que **sur l'ordinateur qui fait tourner Buzzy** : sinon, les joueurs pourraient y lire les réponses. Pour l'ouvrir à distance, définis `BUZZY_MOT_DE_PASSE` (et utilise HTTPS hors de ton réseau).
+
+## La voix
+
+Après `npm run voix`, les questions sont lues par [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), avec 10 voix au choix sur la page d'accueil de la partie. Tout est fabriqué sur le serveur : aucun texte ne part sur Internet. Sans ce téléchargement, Buzzy utilise la voix de l'appareil.
+
+## Mettre en ligne (Docker, Coolify)
+
+Le `Dockerfile` construit une image complète, voix naturelle comprise.
+
+1. Dans Coolify : **+ New** → **Public Repository**, colle l'adresse du dépôt, branche `main`, **Build Pack** : `Dockerfile`.
+2. **Domains** : `https://buzzy.example.com`. **Ports Exposes** : `3210`.
+3. **Environment Variables** :
+   - `BUZZY_MOT_DE_PASSE` : un mot de passe long. Il est demandé pour lancer une partie et pour modifier les questions, jamais aux joueurs ;
+   - `BUZZY_URL` : `https://buzzy.example.com`, l'adresse mise dans les QR codes.
+4. **Persistent Storage** : un volume sur `/data`. Sans lui, les quiz disparaissent à chaque redéploiement.
+5. **Deploy**. Le contrôle de santé est `GET /api/sante`.
+
+Après 20 erreurs de code ou de mot de passe en une minute, une adresse doit attendre.
+
+La voix utilise de la mémoire à partir de la première lecture. Sur un petit serveur, `BUZZY_VOIX=non` la désactive : les écrans prennent alors la voix de l'appareil.
+
+## Le fichier questions.json
+
+Il ne sert qu'à remplir le premier quiz, au tout premier lancement :
+
+- `"type": "vf"` : `vrai` (`true` ou `false`) ;
+- `"type": "choix"` : `choix` (2 à 4, avec `texte` et si besoin `image`) et `bonne` (position de la bonne réponse, en partant de 0) ;
+- `"type": "buzzer"` : `reponse`, et si besoin `"flou": true` (l'image devient nette petit à petit) ou `notes` (un air : `[note MIDI, durée]`).
+
+## Variables d'environnement
+
+| Variable | Rôle |
+|---|---|
+| `PORT` | 3210 par défaut |
+| `BUZZY_URL` | Adresse publique à mettre dans les QR codes si Buzzy est hébergé |
+| `BUZZY_MOT_DE_PASSE` | Demandé à distance pour lancer une partie et modifier les questions |
+| `BUZZY_VOIX` | `non` pour désactiver la voix naturelle |
+| `BUZZY_DATA` | Dossier des données (`data/` par défaut) |
+
+## Code
+
+`game.js` (règles, sans réseau), `quiz.js` (quiz enregistrés), `voix.js` (lecture), `server.js` (pages, API et WebSocket), `public/` (écrans, sans framework). Tests : `npm test`.
+Police Atkinson Hyperlegible, licence OFL (`public/fonts/LICENCE-atkinson.txt`). Voix Supertonic 3, licence OpenRAIL-M, moteur [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0).

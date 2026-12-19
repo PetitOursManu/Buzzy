@@ -1,0 +1,17 @@
+{
+  "titre": "Découverte",
+  "questions": [
+    {"type": "vf", "texte": "Avant de cuisiner, on se lave les mains.", "image": "👐", "explication": "Oui ! Avec de l'eau et du savon.", "vrai": true},
+    {"type": "buzzer", "texte": "Quel insecte fabrique le miel ?", "image": "🍯", "reponse": "L'abeille", "explication": "Elle fait le miel avec le nectar des fleurs."},
+    {"type": "choix", "texte": "Il y a le feu. Quel numéro appelle les pompiers ?", "image": "🔥", "choix": [{"texte": "15"}, {"texte": "17"}, {"texte": "18"}], "bonne": 2, "explication": "Le 18. Le 112 marche aussi."},
+    {"type": "buzzer", "texte": "Quel fruit se cache ici ?", "image": "🍍", "flou": true, "reponse": "L'ananas", "explication": "Il pousse au ras du sol, pas dans un arbre."},
+    {"type": "choix", "texte": "Sur la fiche de paie, « net à payer », c'est quoi ?", "image": "💶", "choix": [{"texte": "L'argent que je reçois", "image": "👛"}, {"texte": "Mes jours de congé", "image": "🏖️"}, {"texte": "Mes heures de travail", "image": "⏰"}], "bonne": 0, "explication": "C'est l'argent versé sur mon compte."},
+    {"type": "buzzer", "texte": "Quelle est cette chanson ?", "image": "🎵", "notes": [[60, 1], [62, 1], [64, 1], [60, 1], [60, 1], [62, 1], [64, 1], [60, 1], [64, 1], [65, 1], [67, 2], [64, 1], [65, 1], [67, 2]], "reponse": "Frère Jacques", "explication": "« Dormez-vous ? »"},
+    {"type": "vf", "texte": "Quand le sol est mouillé, on peut courir.", "image": "💦", "explication": "Non, on peut glisser et tomber. On marche doucement.", "vrai": false},
+    {"type": "choix", "texte": "Où met-on une bouteille en verre vide ?", "image": "🍾", "choix": [{"texte": "Dans le bac à verre", "image": "♻️"}, {"texte": "Dans l'évier", "image": "🚰"}, {"texte": "Dans le compost", "image": "🌱"}], "bonne": 0, "explication": "Le verre se recycle : on en refait des bouteilles."},
+    {"type": "choix", "texte": "Pendant le DuoDay, une personne en situation de handicap fait un duo avec…", "image": "🤝", "choix": [{"texte": "Un professionnel", "image": "🧑‍💼"}, {"texte": "Un chanteur", "image": "🎤"}, {"texte": "Un sportif", "image": "⚽"}], "bonne": 0, "explication": "Ils passent la journée de travail ensemble."},
+    {"type": "choix", "texte": "En France, la Semaine du Goût a lieu en quel mois ?", "image": "🍽️", "choix": [{"texte": "Janvier", "image": "❄️"}, {"texte": "Mai", "image": "🌷"}, {"texte": "Août", "image": "☀️"}, {"texte": "Octobre", "image": "🍂"}], "bonne": 3, "explication": "En octobre, à l'automne."},
+    {"type": "buzzer", "texte": "Et cette chanson ?", "image": "🎶", "notes": [[60, 1], [60, 1], [60, 1], [62, 1], [64, 2], [62, 2], [60, 1], [64, 1], [62, 1], [62, 1], [60, 3]], "reponse": "Au clair de la lune", "explication": "« Mon ami Pierrot… »"},
+    {"type": "buzzer", "texte": "Combien de pattes a une abeille ?", "image": "🐝", "reponse": "6 pattes", "explication": "Tous les insectes ont 6 pattes."}
+  ]
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc21a">
+<title>Buzzy : mes questions</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/editeur.css">
+</head>
+<body>
+<main class="porte" id="porte" hidden>
+  <img src="/logo.svg" alt="">
+  <h1>Mes questions</h1>
+  <p id="porte-texte" role="alert"></p>
+  <form id="porte-form" hidden>
+    <input id="mdp" type="password" autocomplete="current-password" aria-label="Mot de passe" required>
+    <button class="bouton fort">Entrer</button>
+  </form>
+</main>
+<main class="atelier" id="atelier" hidden>
+  <header class="barre">
+    <a class="marque" href="/"><img src="/logo.svg" alt="">Mes questions</a>
+    <select id="choix-quiz" aria-label="Quiz à modifier"></select>
+    <button class="bouton petit" id="nouveau">Nouveau quiz</button>
+    <button class="bouton petit" id="copier">Dupliquer</button>
+    <button class="bouton petit" id="supprimer">Supprimer</button>
+    <span id="etat" role="status"></span>
+    <a class="bouton petit fort" id="jouer" href="/animer">Jouer ce quiz</a>
+  </header>
+  <section class="colonne" aria-label="Liste des questions">
+    <label class="titre">Nom du quiz<input id="titre" maxlength="60"></label>
+    <ol id="questions"></ol>
+    <div id="ajouts" role="group" aria-label="Ajouter une question"></div>
+  </section>
+  <section id="fiche" aria-label="Question ouverte"></section>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="confirmer">
+  <h2>Supprimer ce quiz ?</h2>
+  <p>« <span id="a-supprimer"></span> » et toutes ses questions seront supprimés pour de bon.</p>
+  <form method="dialog"><button class="bouton fort">Garder le quiz</button><button class="bouton" id="oui-supprimer">Supprimer</button></form>
+</dialog>
+<dialog id="conflit">
+  <h2>Modifié ailleurs</h2>
+  <p>Ce quiz a été changé dans une autre fenêtre. Recharge la page pour voir la dernière version. Ta dernière modification ici ne sera pas gardée.</p>
+  <button class="bouton fort" id="recharger">Recharger</button>
+  <button class="bouton" data-fermer>Rester ici</button>
+</dialog>
+<dialog id="emojis">
+  <h2>Choisir un dessin</h2>
+  <form id="emoji-form"><label>Un autre emoji (touches Windows et point)<input id="autre-emoji" maxlength="16"></label><button class="bouton petit">Utiliser</button></form>
+  <div id="liste-emojis"></div>
+  <button class="bouton" data-fermer>Fermer</button>
+</dialog>
+<script type="module" src="/editeur.js"></script>
+</body>
+</html>

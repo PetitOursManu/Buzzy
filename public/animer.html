@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc21a">
+<title>Buzzy : grand écran</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="accueil" id="depart">
+  <img src="/logo.svg" alt="">
+  <h1>Buzzy</h1>
+  <p>Mets cette page sur le grand écran. Les joueurs la rejoindront avec leur téléphone.</p>
+  <div class="choix-accueil" id="depart-choix">
+    <button class="bouton fort" id="reprendre" hidden>Reprendre la partie</button>
+    <button class="bouton" id="creer">Créer une partie</button>
+  </div>
+  <form id="porte" hidden>
+    <label class="champ">Mot de passe des animateurs
+      <input id="mdp" type="password" autocomplete="current-password" required></label>
+    <p class="erreur" id="porte-erreur" role="alert"></p>
+    <button class="bouton fort">Créer une partie</button>
+  </form>
+</main>
+<main class="ecran" id="ecran" hidden>
+  <header><span class="marque"><img src="/logo.svg" alt="">Buzzy</span><span class="etat" id="etat"></span></header>
+  <section class="scene" id="scene"></section>
+  <div class="podium-ligne" id="podium" aria-label="Classement"></div>
+  <nav class="commandes" id="commandes" aria-label="Commandes de l'animateur"></nav>
+</main>
+<dialog id="tele">
+  <h2>Télécommande</h2>
+  <p>Scanne ce code avec <strong>ton</strong> téléphone : la réponse s'y affiche en secret. Ne le montre pas aux joueurs.</p>
+  <div id="qr-tele"></div>
+  <form method="dialog"><button class="bouton fort">Fermer</button></form>
+</dialog>
+<dialog id="accueil">
+  <h2>Revenir à l'accueil ?</h2>
+  <p>Cette série s'arrête et les scores repartent à zéro. Les joueurs restent dans la partie.</p>
+  <form method="dialog"><button class="bouton fort">Continuer la série</button><button class="bouton" id="oui-accueil">Revenir à l'accueil</button></form>
+</dialog>
+<script type="module" src="/animer.js"></script>
+</body>
+</html>

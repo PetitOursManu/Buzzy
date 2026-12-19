@@ -1,0 +1,20 @@
+{
+  "name": "buzzy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Jeu de quiz à buzzers : un écran commun, et chaque téléphone devient un buzzer",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "voix": "node scripts/installer-voix.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "sherpa-onnx-node": "^2.0.4",
+    "ws": "^8.23.4"
+  }
+}

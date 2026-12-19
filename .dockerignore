@@ -1,0 +1,7 @@
+node_modules
+modele-voix*
+data
+test
+.git
+.claude
+*.md

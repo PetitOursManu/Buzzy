@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc21a">
+<title>Buzzy : je joue</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="accueil" id="entree" hidden>
+  <img src="/logo.svg" alt="" style="width:84px">
+  <form id="formulaire" autocomplete="off">
+    <label class="champ" id="champ-code">Le code du grand écran
+      <input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+    <label class="champ">Mon prénom
+      <input name="nom" maxlength="16" required autocapitalize="words" enterkeyhint="go"></label>
+    <fieldset class="pastilles" id="couleurs"><legend>Ma couleur</legend></fieldset>
+    <p class="erreur" id="erreur" role="alert"></p>
+    <button class="bouton fort">Je joue</button>
+  </form>
+</main>
+<main class="tel" id="jeu" hidden>
+  <div class="haut" id="haut"></div>
+  <div class="enonce" id="enonce"></div>
+  <section class="zone" id="zone" aria-live="polite"></section>
+</main>
+<script type="module" src="/jouer.js"></script>
+</body>
+</html>
